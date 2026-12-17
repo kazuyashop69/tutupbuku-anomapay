@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TutupBuku — Private Invoice &amp; Payroll Links on AnomaPay</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--mut:#8b949e;--acc:#f0b90b;--ok:#3fb950;--bad:#f85149}
+  *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);line-height:1.55}
+  header,section,footer{max-width:920px;margin:0 auto;padding:28px 20px}
+  h1{font-size:2.2rem;margin:.2em 0}h2{margin-top:1.6em}.tag{color:var(--acc);font-weight:600}
+  .mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+  button{background:var(--acc);color:#111;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+  input,select{background:#0d1117;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;margin:4px 0 10px}
+  label{font-size:.9rem;color:var(--mut)}pre{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:.85rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .badge{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:999px;padding:2px 10px;font-size:.8rem}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}code{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">Prototype simulation — no real funds</span>
+  <h1>TutupBuku</h1>
+  <p class="tag">Get paid onchain without publishing your income.</p>
+  <p>Private invoice &amp; payroll links for freelancers and small teams, powered by
+     <strong>AnomaPay's shielded pool on BNB Smart Chain</strong>. Clients pay a link, not your
+     address. Amounts stay between payer and payee — and you can still issue a
+     selective-disclosure receipt for tax or audit.</p>
+  <p class="mut">Dibayar onchain tanpa memajang penghasilan. Link invoice privat untuk freelancer &amp; tim kecil.</p>
+</header>
+
+<section>
+  <h2>The problem: your wallet is a public payslip</h2>
+  <div class="card">
+    <p>A freelancer paid in stablecoins on BSC exposes everything: every client can see the
+       balance, the rates, and what every other client paid. That destroys negotiating power
+       and invites scams. Privacy here is not about hiding crime — it is ordinary commercial
+       confidentiality, the same reason payslips are not pinned to the office wall.</p>
+    <pre>0xSari…wallet  (public explorer view)
+  +450 USDT  Client A   "landing page"
+  +300 USDT  Client B   "logo pack"
+  +950 USDT  Studio     "December salary"
+  Balance: 1,700 USDT  ← visible to every future client</pre>
+  </div>
+</section>
+
+<section>
+  <h2>Interactive demo (60 seconds)</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>1 · Create a private invoice</h3>
+      <label>Your name</label><input id="name" value="Sari (designer)">
+      <label>Amount (USDT)</label><input id="amount" type="number" value="450">
+      <label>Description</label><input id="desc" value="Landing page design, December">
+      <button id="create">Create invoice link</button>
+      <pre id="linkOut">—</pre>
+    </div>
+    <div class="card">
+      <h3>2 · Client pays the link</h3>
+      <p class="mut">The client mints USDT into AnomaPay's shielded pool, then a shielded
+         transfer settles the invoice. Gas is paid from the asset being sent — nobody needs
+         to hold BNB just to get paid.</p>
+      <button id="pay" disabled>Pay invoice (simulated)</button>
+      <pre id="payOut">—</pre>
+    </div>
+  </div>
+  <div class="card">
+    <h3>3 · What does the outside world see?</h3>
+    <button class="ghost" id="toggleView">Toggle: Public view / Private view</button>
+    <pre id="viewOut">Create and pay an invoice first.</pre>
+    <button id="receipt" disabled>Issue selective-disclosure receipt (for tax/audit)</button>
+    <pre id="receiptOut">—</pre>
+  </div>
+</section>
+
+<section>
+  <h2>Small-team payroll</h2>
+  <div class="card">
+    <p>One salary list, many private links. Budi, Rina and Agus each open their own link and
+       see only their own salary. Nobody sees everyone else's.</p>
+    <button id="payroll">Run December payroll (simulated)</button>
+    <pre id="payrollOut">—</pre>
+  </div>
+</section>
+
+<section>
+  <h2>What still leaks (honest threat model)</h2>
+  <div class="card">
+    <p><span class="ok">Hidden:</span> transfers inside the shielded pool — amounts, parties,
+       and who owns what. The pool total is public; internal ownership is private.</p>
+    <p><span class="bad">Still visible:</span> deposits (mint) and withdrawals (burn) at the
+       pool edge — amount and public address at entry/exit. Network metadata (IP) is out of
+       scope. Timing/amount correlation at the edges can weaken privacy for unique amounts.</p>
+    <p class="mut">Full version: <code>docs/threat-model.md</code> in the codebase.</p>
+  </div>
+</section>
+
+<section>
+  <h2>How it maps to AnomaPay</h2>
+  <div class="card">
+    <ol>
+      <li><strong>Mint</strong> — payer deposits ERC-20 (e.g. USDT on BSC) into the shielded pool.</li>
+      <li><strong>Shielded transfer</strong> — inside the pool, visible only to payer and payee.</li>
+      <li><strong>Burn</strong> — payee withdraws to any EVM wallet when they choose.</li>
+      <li><strong>Gas abstraction</strong> — fees paid from the sent asset (AnomaPay feature).</li>
+    </ol>
+    <p class="mut">This prototype simulates that flow locally following AnomaPay's documentation.
+       No mainnet integration and no user funds yet; the integration roadmap is in
+       <code>docs/integration-plan.md</code>.</p>
+  </div>
+</section>
+
+<footer class="mut">
+  <p>TutupBuku — built LLM-assisted for the BNB Chain Privacy Hackathon, AnomaPay track
+     “Onchain Privacy Made Easy”. Concept, copy and prototype were made with LLM assistance;
+     product decisions and review by a human.</p>
+</footer>
+
+<script>
+// Local simulation of the shielded-pool flow (mirrors src/shielded-pool.js).
+let invoice = null, paid = false, showPrivate = false;
+const $ = (id) => document.getElementById(id);
+const fakeId = () => "inv_" + Math.random().toString(16).slice(2, 14);
+
+$("create").onclick = () => {
+  invoice = { id: fakeId(), name: $("name").value, amount: +$("amount").value, desc: $("desc").value };
+  paid = false;
+  $("linkOut").textContent = "Share this link (no wallet address exposed):\nhttps://tutupbuku.example/pay/" + invoice.id;
+  $("pay").disabled = false; $("receipt").disabled = true;
+  renderView();
+};
+$("pay").onclick = () => {
+  if (!invoice) return;
+  paid = true;
+  $("payOut").textContent =
+    "1) mint " + invoice.amount + " USDT into shielded pool (pool edge, public)\n" +
+    "2) shielded transfer -> " + invoice.name + " (private)\n" +
+    "Invoice settled. Gas paid from the sent asset.";
+  $("receipt").disabled = false;
+  renderView();
+};
+function renderView() {
+  if (!invoice) return;
+  $("viewOut").textContent = showPrivate
+    ? "PRIVATE VIEW (only " + invoice.name + "):\n  amount: " + invoice.amount + " USDT\n  for: " + invoice.desc +
+      "\n  status: " + (paid ? "paid" : "open") + "\n  shielded balance: " + (paid ? invoice.amount : 0) + " USDT"
+    : "PUBLIC VIEW (anyone with the link / explorer):\n  payee: " + invoice.name +
+      "\n  status: " + (paid ? "paid" : "open") +
+      "\n  amount: hidden · balance: hidden · other clients: hidden";
+}
+$("toggleView").onclick = () => { showPrivate = !showPrivate; renderView(); };
+$("receipt").onclick = () => {
+  if (!invoice || !paid) return;
+  $("receiptOut").textContent =
+    "SELECTIVE-DISCLOSURE RECEIPT\n  invoice: " + invoice.id + "\n  payee: " + invoice.name +
+    "\n  amount: " + invoice.amount + " USDT\n  for: " + invoice.desc +
+    "\n  disclosed to: tax office / auditor\n  signature: hmac-sha256:…(verifiable, reveals nothing else)";
+};
+$("payroll").onclick = () => {
+  const team = [["Budi", 800], ["Rina", 950], ["Agus", 700]];
+  $("payrollOut").textContent = team.map(([n]) =>
+    n + " -> https://tutupbuku.example/pay/" + fakeId() +
+    "  | outsiders see: { payee: \"" + n + "\", status: \"paid\", amount: hidden }"
+  ).join("\n") + "\nEach employee sees only their own salary.";
+};
+</script>
+</body>
+</html>
